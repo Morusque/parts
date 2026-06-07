@@ -4,12 +4,12 @@ setlocal
 cd /d "%~dp0"
 
 echo Installing dependencies if needed...
-npm install
+call npm install
 if errorlevel 1 goto error
 
 echo.
 echo Building and packaging extension...
-npm run package
+call npm run package
 if errorlevel 1 goto error
 
 echo.

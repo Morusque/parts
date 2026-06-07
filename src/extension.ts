@@ -33,18 +33,18 @@ const defaultOptions: PartsOptions = {
 };
 
 const clipColors = [
-  0xff6b6b,
-  0xf7b731,
-  0x20bf6b,
-  0x45aaf2,
-  0xa55eea,
-  0xfd9644,
-  0x26de81,
-  0x2d98da,
-  0xeb3b5a,
-  0x8854d0,
-  0x4b6584,
-  0xf06595,
+  0xff1f3d,
+  0xff8a00,
+  0xffe000,
+  0x00c853,
+  0x00b8d4,
+  0x2962ff,
+  0xaa00ff,
+  0xff00a8,
+  0x8bc34a,
+  0x795548,
+  0x607d8b,
+  0xffffff,
 ];
 
 export function activate(activation: ActivationContext) {
@@ -77,12 +77,13 @@ export function activate(activation: ActivationContext) {
       hysteresis: options.hysteresis,
     });
     const layers = groupNotesByLayer(layeredNotes);
+    const sortedLayers = sortLayersByAveragePitch(layers);
 
-    console.log(`Parts: split "${clip.name}" into ${layers.length} parts.`);
+    console.log(`Parts: split "${clip.name}" into ${sortedLayers.length} parts.`);
 
     let trackToDuplicate: MidiTrack<"1.0.0"> = sourceTrack;
 
-    for (let layerIndex = 0; layerIndex < layers.length; layerIndex++) {
+    for (let layerIndex = 0; layerIndex < sortedLayers.length; layerIndex++) {
       const layerNumber = layerIndex + 1;
       const color = clipColors[layerIndex % clipColors.length];
       const newTrack = await api.application.song.duplicateTrack(trackToDuplicate);
@@ -100,13 +101,13 @@ export function activate(activation: ActivationContext) {
       newClip.color = color;
       newClip.muted = clip.muted;
       newClip.looping = clip.looping;
-      newClip.notes = layers[layerIndex].map(({ layer: _layer, ...note }) => ({
+      newClip.notes = sortedLayers[layerIndex].notes.map(({ layer: _layer, ...note }) => ({
         ...note,
       }));
     }
 
     console.log(
-      `Parts: created ${layers.length} part tracks from "${clip.name}".`,
+      `Parts: created ${sortedLayers.length} part tracks from "${clip.name}".`,
     );
   });
 
@@ -312,6 +313,23 @@ function groupNotesByLayer(notes: LayeredNote[]) {
   }
 
   return layers;
+}
+
+function sortLayersByAveragePitch(layers: LayeredNote[][]) {
+  return layers
+    .map((notes, originalIndex) => ({
+      notes,
+      originalIndex,
+      averagePitch:
+        notes.reduce((total, note) => total + note.pitch, 0) / Math.max(notes.length, 1),
+    }))
+    .sort((a, b) => {
+      if (b.averagePitch !== a.averagePitch) {
+        return b.averagePitch - a.averagePitch;
+      }
+
+      return a.originalIndex - b.originalIndex;
+    });
 }
 
 async function clearTrackClips(track: MidiTrack<"1.0.0">) {

@@ -9,12 +9,12 @@ echo.
 
 if not exist "node_modules\.bin\tsc.cmd" (
   echo Installing dependencies...
-  npm install
+  call npm install
   if errorlevel 1 goto error
   echo.
 )
 
-npm start
+call npm start
 if errorlevel 1 goto error
 
 echo.
